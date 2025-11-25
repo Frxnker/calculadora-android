@@ -4,12 +4,16 @@ import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlin.math.*
 
 data class CalculatorState(
     val displayValue: String = "0",
     val operation: String? = null,
     val previousValue: Double? = null,
-    val waitingForOperand: Boolean = false
+    val waitingForOperand: Boolean = false,
+    val history: List<String> = emptyList(),
+    val isScientificMode: Boolean = false,
+    val isDegreeMode: Boolean = true // true = degrees, false = radians
 )
 
 class CalculatorViewModel : ViewModel() {
@@ -84,11 +88,14 @@ class CalculatorViewModel : ViewModel() {
                 currentValue,
                 currentState.operation
             )
-            _state.value = CalculatorState(
+            val historyEntry = "${formatResult(currentState.previousValue)} ${currentState.operation} ${formatResult(currentValue)} = ${formatResult(result)}"
+            
+            _state.value = currentState.copy(
                 displayValue = formatResult(result),
                 operation = null,
                 previousValue = null,
-                waitingForOperand = true
+                waitingForOperand = true,
+                history = (currentState.history + historyEntry).takeLast(10)
             )
         }
     }
@@ -136,6 +143,7 @@ class CalculatorViewModel : ViewModel() {
             "-" -> first - second
             "×" -> first * second
             "÷" -> if (second != 0.0) first / second else Double.NaN
+            "^" -> first.pow(second)
             else -> second
         }
     }
@@ -147,7 +155,59 @@ class CalculatorViewModel : ViewModel() {
         return if (value % 1.0 == 0.0) {
             value.toLong().toString()
         } else {
-            value.toString()
+            String.format("%.8f", value).trimEnd('0').trimEnd('.')
         }
+    }
+    
+    fun toggleScientificMode() {
+        _state.value = _state.value.copy(isScientificMode = !_state.value.isScientificMode)
+    }
+    
+    fun toggleAngleMode() {
+        _state.value = _state.value.copy(isDegreeMode = !_state.value.isDegreeMode)
+    }
+    
+    fun clearHistory() {
+        _state.value = _state.value.copy(history = emptyList())
+    }
+    
+    fun onScientificOperation(operation: String) {
+        val currentState = _state.value
+        val value = currentState.displayValue.toDoubleOrNull() ?: return
+        
+        val result = when (operation) {
+            "√" -> sqrt(value)
+            "x²" -> value.pow(2)
+            "x³" -> value.pow(3)
+            "sin" -> if (currentState.isDegreeMode) sin(Math.toRadians(value)) else sin(value)
+            "cos" -> if (currentState.isDegreeMode) cos(Math.toRadians(value)) else cos(value)
+            "tan" -> if (currentState.isDegreeMode) tan(Math.toRadians(value)) else tan(value)
+            "ln" -> ln(value)
+            "log" -> log10(value)
+            "e^x" -> exp(value)
+            "1/x" -> 1 / value
+            "π" -> PI
+            "e" -> E
+            else -> value
+        }
+        
+        val historyEntry = "$operation($value) = ${formatResult(result)}"
+        
+        _state.value = currentState.copy(
+            displayValue = formatResult(result),
+            waitingForOperand = true,
+            history = (currentState.history + historyEntry).takeLast(10)
+        )
+    }
+    
+    fun onPowerOperation() {
+        val currentState = _state.value
+        val currentValue = currentState.displayValue.toDoubleOrNull() ?: return
+        
+        _state.value = currentState.copy(
+            operation = "^",
+            previousValue = currentValue,
+            waitingForOperand = true
+        )
     }
 }
