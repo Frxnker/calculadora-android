@@ -11,7 +11,6 @@ data class CalculatorState(
     val operation: String? = null,
     val previousValue: Double? = null,
     val waitingForOperand: Boolean = false,
-    val history: List<String> = emptyList(),
     val isScientificMode: Boolean = false,
     val isDegreeMode: Boolean = true // true = degrees, false = radians
 )
@@ -88,14 +87,12 @@ class CalculatorViewModel : ViewModel() {
                 currentValue,
                 currentState.operation
             )
-            val historyEntry = "${formatResult(currentState.previousValue)} ${currentState.operation} ${formatResult(currentValue)} = ${formatResult(result)}"
             
             _state.value = currentState.copy(
                 displayValue = formatResult(result),
                 operation = null,
                 previousValue = null,
-                waitingForOperand = true,
-                history = (currentState.history + historyEntry).takeLast(10)
+                waitingForOperand = true
             )
         }
     }
@@ -167,10 +164,6 @@ class CalculatorViewModel : ViewModel() {
         _state.value = _state.value.copy(isDegreeMode = !_state.value.isDegreeMode)
     }
     
-    fun clearHistory() {
-        _state.value = _state.value.copy(history = emptyList())
-    }
-    
     fun onScientificOperation(operation: String) {
         val currentState = _state.value
         val value = currentState.displayValue.toDoubleOrNull() ?: return
@@ -191,12 +184,9 @@ class CalculatorViewModel : ViewModel() {
             else -> value
         }
         
-        val historyEntry = "$operation($value) = ${formatResult(result)}"
-        
         _state.value = currentState.copy(
             displayValue = formatResult(result),
-            waitingForOperand = true,
-            history = (currentState.history + historyEntry).takeLast(10)
+            waitingForOperand = true
         )
     }
     

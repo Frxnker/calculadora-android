@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -29,13 +28,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
 @Composable
 fun CalculatorScreen(
     viewModel: CalculatorViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsState()
-    var showHistory by remember { mutableStateOf(false) }
     
     Box(
         modifier = Modifier
@@ -43,8 +41,9 @@ fun CalculatorScreen(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF1a1a2e),
-                        Color(0xFF16213e)
+                        Color(0xFF0f0c29),
+                        Color(0xFF302b63),
+                        Color(0xFF24243e)
                     )
                 )
             )
@@ -57,19 +56,17 @@ fun CalculatorScreen(
             TopAppBar(
                 title = { 
                     Text(
-                        "Calculadora Pro",
-                        fontWeight = FontWeight.Bold
+                        "Calculadora Científica",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
                     ) 
                 },
                 actions = {
-                    IconButton(onClick = { showHistory = !showHistory }) {
-                        Icon(Icons.Default.History, "Historial")
-                    }
-                    IconButton(onClick = { viewModel.toggleScientificMode() }) {
-                        Icon(
-                            if (state.isScientificMode) Icons.Default.KeyboardArrowUp 
-                            else Icons.Default.KeyboardArrowDown,
-                            "Modo Científico"
+                    TextButton(onClick = { viewModel.toggleAngleMode() }) {
+                        Text(
+                            if (state.isDegreeMode) "DEG" else "RAD",
+                            color = Color(0xFF00d2ff),
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 },
@@ -83,34 +80,34 @@ fun CalculatorScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Display
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
-                        .clip(RoundedCornerShape(16.dp))
+                        .weight(0.8f)
+                        .clip(RoundedCornerShape(20.dp))
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    Color(0xFF0f3460),
-                                    Color(0xFF16213e)
+                                    Color(0xFF1f1c2c),
+                                    Color(0xFF2a2545)
                                 )
                             )
                         )
-                        .padding(24.dp),
+                        .padding(20.dp),
                     contentAlignment = Alignment.BottomEnd
                 ) {
                     Column(
                         horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         if (state.previousValue != null && state.operation != null) {
                             Text(
                                 text = "${state.previousValue} ${state.operation}",
-                                fontSize = 24.sp,
+                                fontSize = 20.sp,
                                 color = Color.White.copy(alpha = 0.5f),
                                 textAlign = TextAlign.End,
                                 modifier = Modifier.fillMaxWidth()
@@ -120,14 +117,14 @@ fun CalculatorScreen(
                         AnimatedContent(
                             targetState = state.displayValue,
                             transitionSpec = {
-                                slideInVertically { it } + fadeIn() with
+                                slideInVertically { it } + fadeIn() togetherWith
                                 slideOutVertically { -it } + fadeOut()
                             },
                             label = "display"
                         ) { displayValue ->
                             Text(
                                 text = displayValue,
-                                fontSize = 56.sp,
+                                fontSize = 48.sp,
                                 fontWeight = FontWeight.Light,
                                 color = Color.White,
                                 textAlign = TextAlign.End,
@@ -138,52 +135,130 @@ fun CalculatorScreen(
                     }
                 }
                 
-                // Scientific Mode
-                AnimatedVisibility(
-                    visible = state.isScientificMode,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
+                // Scientific Functions Row 1
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    ScientificButtons(viewModel, state)
+                    ScientificCompactButton("sin", { viewModel.onScientificOperation("sin") }, Modifier.weight(1f))
+                    ScientificCompactButton("cos", { viewModel.onScientificOperation("cos") }, Modifier.weight(1f))
+                    ScientificCompactButton("tan", { viewModel.onScientificOperation("tan") }, Modifier.weight(1f))
+                    ScientificCompactButton("√", { viewModel.onScientificOperation("√") }, Modifier.weight(1f))
+                    ScientificCompactButton("x²", { viewModel.onScientificOperation("x²") }, Modifier.weight(1f))
                 }
                 
-                // Standard Buttons
-                StandardButtons(viewModel)
-            }
-        }
-        
-        // History Drawer
-        AnimatedVisibility(
-            visible = showHistory,
-            enter = slideInHorizontally { it } + fadeIn(),
-            exit = slideOutHorizontally { it } + fadeOut()
-        ) {
-            HistoryDrawer(
-                history = state.history,
-                onDismiss = { showHistory = false },
-                onClear = { 
-                    viewModel.clearHistory()
-                    showHistory = false
+                // Scientific Functions Row 2
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    ScientificCompactButton("ln", { viewModel.onScientificOperation("ln") }, Modifier.weight(1f))
+                    ScientificCompactButton("log", { viewModel.onScientificOperation("log") }, Modifier.weight(1f))
+                    ScientificCompactButton("e^x", { viewModel.onScientificOperation("e^x") }, Modifier.weight(1f))
+                    ScientificCompactButton("π", { viewModel.onScientificOperation("π") }, Modifier.weight(1f))
+                    ScientificCompactButton("e", { viewModel.onScientificOperation("e") }, Modifier.weight(1f))
                 }
-            )
+                
+                // Standard Calculator Buttons
+                Column(
+                    modifier = Modifier.weight(1.2f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Row 1
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CompactButton(
+                            text = "C",
+                            onClick = { viewModel.onClearClick() },
+                            modifier = Modifier.weight(1f),
+                            color = Color(0xFFf72585)
+                        )
+                        CompactButton(
+                            text = "⌫",
+                            onClick = { viewModel.onBackspaceClick() },
+                            modifier = Modifier.weight(1f),
+                            color = Color(0xFFb5179e)
+                        )
+                        CompactButton(
+                            text = "%",
+                            onClick = { viewModel.onPercentClick() },
+                            modifier = Modifier.weight(1f),
+                            color = Color(0xFF7209b7)
+                        )
+                        CompactButton(
+                            text = "÷",
+                            onClick = { viewModel.onOperationClick("÷") },
+                            modifier = Modifier.weight(1f),
+                            color = Color(0xFF560bad)
+                        )
+                    }
+                    
+                    // Row 2
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CompactButton("7", { viewModel.onNumberClick("7") }, Modifier.weight(1f))
+                        CompactButton("8", { viewModel.onNumberClick("8") }, Modifier.weight(1f))
+                        CompactButton("9", { viewModel.onNumberClick("9") }, Modifier.weight(1f))
+                        CompactButton("×", { viewModel.onOperationClick("×") }, Modifier.weight(1f), Color(0xFF560bad))
+                    }
+                    
+                    // Row 3
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CompactButton("4", { viewModel.onNumberClick("4") }, Modifier.weight(1f))
+                        CompactButton("5", { viewModel.onNumberClick("5") }, Modifier.weight(1f))
+                        CompactButton("6", { viewModel.onNumberClick("6") }, Modifier.weight(1f))
+                        CompactButton("-", { viewModel.onOperationClick("-") }, Modifier.weight(1f), Color(0xFF560bad))
+                    }
+                    
+                    // Row 4
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CompactButton("1", { viewModel.onNumberClick("1") }, Modifier.weight(1f))
+                        CompactButton("2", { viewModel.onNumberClick("2") }, Modifier.weight(1f))
+                        CompactButton("3", { viewModel.onNumberClick("3") }, Modifier.weight(1f))
+                        CompactButton("+", { viewModel.onOperationClick("+") }, Modifier.weight(1f), Color(0xFF560bad))
+                    }
+                    
+                    // Row 5
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CompactButton("±", { viewModel.onPlusMinusClick() }, Modifier.weight(1f))
+                        CompactButton("0", { viewModel.onNumberClick("0") }, Modifier.weight(1f))
+                        CompactButton(".", { viewModel.onDecimalClick() }, Modifier.weight(1f))
+                        CompactButton("=", { viewModel.onEqualsClick() }, Modifier.weight(1f), Color(0xFF3a86ff))
+                    }
+                }
+            }
         }
     }
 }
 
+@Suppress("UNUSED_VALUE")
 @Composable
-fun CalculatorButton(
+fun CompactButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    color: Color = Color(0xFF505050)
+    color: Color = Color(0xFF3d405b)
 ) {
     val haptic = LocalHapticFeedback.current
     var isPressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.95f else 1f,
+        targetValue = if (isPressed) 0.92f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
+            stiffness = Spring.StiffnessHigh
         ),
         label = "scale"
     )
@@ -194,8 +269,7 @@ fun CalculatorButton(
             onClick()
         },
         modifier = modifier
-            .aspectRatio(if (text == "0") 2.2f else 1f)
-            .height(72.dp)
+            .height(60.dp)
             .scale(scale)
             .pointerInput(Unit) {
                 detectTapGestures(
@@ -209,87 +283,33 @@ fun CalculatorButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = color
         ),
-        shape = CircleShape,
+        shape = RoundedCornerShape(14.dp),
         contentPadding = PaddingValues(0.dp),
         elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = 6.dp,
-            pressedElevation = 2.dp
+            defaultElevation = 4.dp,
+            pressedElevation = 1.dp
         )
     ) {
         Text(
             text = text,
-            fontSize = 28.sp,
+            fontSize = 24.sp,
             fontWeight = FontWeight.Medium,
             color = Color.White
         )
     }
 }
 
+@Suppress("UNUSED_VALUE")
 @Composable
-fun ScientificButtons(
-    viewModel: CalculatorViewModel,
-    state: CalculatorState
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SmallButton("√", { viewModel.onScientificOperation("√") }, Modifier.weight(1f))
-            SmallButton("x²", { viewModel.onScientificOperation("x²") }, Modifier.weight(1f))
-            SmallButton("x³", { viewModel.onScientificOperation("x³") }, Modifier.weight(1f))
-            SmallButton("x^y", { viewModel.onPowerOperation() }, Modifier.weight(1f))
-        }
-        
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SmallButton("sin", { viewModel.onScientificOperation("sin") }, Modifier.weight(1f))
-            SmallButton("cos", { viewModel.onScientificOperation("cos") }, Modifier.weight(1f))
-            SmallButton("tan", { viewModel.onScientificOperation("tan") }, Modifier.weight(1f))
-            SmallButton(
-                if (state.isDegreeMode) "DEG" else "RAD",
-                { viewModel.toggleAngleMode() },
-                Modifier.weight(1f),
-                Color(0xFF00bfa5)
-            )
-        }
-        
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SmallButton("ln", { viewModel.onScientificOperation("ln") }, Modifier.weight(1f))
-            SmallButton("log", { viewModel.onScientificOperation("log") }, Modifier.weight(1f))
-            SmallButton("e^x", { viewModel.onScientificOperation("e^x") }, Modifier.weight(1f))
-            SmallButton("1/x", { viewModel.onScientificOperation("1/x") }, Modifier.weight(1f))
-        }
-        
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SmallButton("π", { viewModel.onScientificOperation("π") }, Modifier.weight(1f))
-            SmallButton("e", { viewModel.onScientificOperation("e") }, Modifier.weight(1f))
-            Spacer(modifier = Modifier.weight(2f))
-        }
-    }
-}
-
-@Composable
-fun SmallButton(
+fun ScientificCompactButton(
     text: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    color: Color = Color(0xFF2d4059)
+    modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
     var isPressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.9f else 1f,
+        targetValue = if (isPressed) 0.88f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy
         ),
@@ -302,7 +322,7 @@ fun SmallButton(
             onClick()
         },
         modifier = modifier
-            .height(48.dp)
+            .height(40.dp)
             .scale(scale)
             .pointerInput(Unit) {
                 detectTapGestures(
@@ -314,281 +334,22 @@ fun SmallButton(
                 )
             },
         colors = ButtonDefaults.buttonColors(
-            containerColor = color
+            containerColor = Color(0xFF2d3142)
         ),
-        shape = RoundedCornerShape(12.dp),
-        contentPadding = PaddingValues(8.dp),
+        shape = RoundedCornerShape(10.dp),
+        contentPadding = PaddingValues(4.dp),
         elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = 4.dp,
+            defaultElevation = 3.dp,
             pressedElevation = 1.dp
         )
     ) {
         Text(
             text = text,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Medium,
-            color = Color.White
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color(0xFF00d2ff)
         )
     }
 }
 
-@Composable
-fun StandardButtons(viewModel: CalculatorViewModel) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        // Row 1
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CalculatorButton(
-                text = "C",
-                onClick = { viewModel.onClearClick() },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFFea5455)
-            )
-            CalculatorButton(
-                text = "⌫",
-                onClick = { viewModel.onBackspaceClick() },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFFf07b3f)
-            )
-            CalculatorButton(
-                text = "%",
-                onClick = { viewModel.onPercentClick() },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFFffa801)
-            )
-            CalculatorButton(
-                text = "÷",
-                onClick = { viewModel.onOperationClick("÷") },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF00d2ff)
-            )
-        }
-        
-        // Row 2
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CalculatorButton(
-                text = "7",
-                onClick = { viewModel.onNumberClick("7") },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF2d4059)
-            )
-            CalculatorButton(
-                text = "8",
-                onClick = { viewModel.onNumberClick("8") },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF2d4059)
-            )
-            CalculatorButton(
-                text = "9",
-                onClick = { viewModel.onNumberClick("9") },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF2d4059)
-            )
-            CalculatorButton(
-                text = "×",
-                onClick = { viewModel.onOperationClick("×") },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF00d2ff)
-            )
-        }
-        
-        // Row 3
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CalculatorButton(
-                text = "4",
-                onClick = { viewModel.onNumberClick("4") },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF2d4059)
-            )
-            CalculatorButton(
-                text = "5",
-                onClick = { viewModel.onNumberClick("5") },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF2d4059)
-            )
-            CalculatorButton(
-                text = "6",
-                onClick = { viewModel.onNumberClick("6") },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF2d4059)
-            )
-            CalculatorButton(
-                text = "-",
-                onClick = { viewModel.onOperationClick("-") },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF00d2ff)
-            )
-        }
-        
-        // Row 4
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CalculatorButton(
-                text = "1",
-                onClick = { viewModel.onNumberClick("1") },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF2d4059)
-            )
-            CalculatorButton(
-                text = "2",
-                onClick = { viewModel.onNumberClick("2") },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF2d4059)
-            )
-            CalculatorButton(
-                text = "3",
-                onClick = { viewModel.onNumberClick("3") },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF2d4059)
-            )
-            CalculatorButton(
-                text = "+",
-                onClick = { viewModel.onOperationClick("+") },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF00d2ff)
-            )
-        }
-        
-        // Row 5
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CalculatorButton(
-                text = "±",
-                onClick = { viewModel.onPlusMinusClick() },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF2d4059)
-            )
-            CalculatorButton(
-                text = "0",
-                onClick = { viewModel.onNumberClick("0") },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF2d4059)
-            )
-            CalculatorButton(
-                text = ".",
-                onClick = { viewModel.onDecimalClick() },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF2d4059)
-            )
-            CalculatorButton(
-                text = "=",
-                onClick = { viewModel.onEqualsClick() },
-                modifier = Modifier.weight(1f),
-                color = Color(0xFF3fe0d0)
-            )
-        }
-    }
-}
 
-@Composable
-fun HistoryDrawer(
-    history: List<String>,
-    onDismiss: () -> Unit,
-    onClear: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.5f))
-            .pointerInput(Unit) {
-                detectTapGestures { onDismiss() }
-            }
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(0.85f)
-                .align(Alignment.CenterEnd)
-                .pointerInput(Unit) {
-                    detectTapGestures { }
-                },
-            color = Color(0xFF1a1a2e),
-            tonalElevation = 8.dp
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "Historial",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    Row {
-                        IconButton(onClick = onClear) {
-                            Icon(
-                                Icons.Default.Delete,
-                                "Limpiar",
-                                tint = Color.White
-                            )
-                        }
-                        IconButton(onClick = onDismiss) {
-                            Icon(
-                                Icons.Default.Close,
-                                "Cerrar",
-                                tint = Color.White
-                            )
-                        }
-                    }
-                }
-                
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                if (history.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            "No hay historial",
-                            color = Color.White.copy(alpha = 0.5f),
-                            fontSize = 18.sp
-                        )
-                    }
-                } else {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(history.reversed()) { entry ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = Color(0xFF16213e)
-                                ),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Text(
-                                    text = entry,
-                                    modifier = Modifier.padding(16.dp),
-                                    color = Color.White,
-                                    fontSize = 16.sp
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
