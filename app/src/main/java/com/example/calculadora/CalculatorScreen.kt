@@ -5,12 +5,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,8 +22,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.calculadora.ui.theme.*
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalculatorScreen(
     viewModel: CalculatorViewModel = viewModel()
@@ -38,15 +34,7 @@ fun CalculatorScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF0f0c29),
-                        Color(0xFF302b63),
-                        Color(0xFF24243e)
-                    )
-                )
-            )
+            .background(DarkBackground)
     ) {
         Column(
             modifier = Modifier
@@ -65,7 +53,7 @@ fun CalculatorScreen(
                     TextButton(onClick = { viewModel.toggleAngleMode() }) {
                         Text(
                             if (state.isDegreeMode) "DEG" else "RAD",
-                            color = Color(0xFF00d2ff),
+                            color = ScientificTextColor,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -89,14 +77,7 @@ fun CalculatorScreen(
                         .fillMaxWidth()
                         .weight(0.8f)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0xFF1f1c2c),
-                                    Color(0xFF2a2545)
-                                )
-                            )
-                        )
+                        .background(DarkSurface)
                         .padding(20.dp),
                     contentAlignment = Alignment.BottomEnd
                 ) {
@@ -173,25 +154,25 @@ fun CalculatorScreen(
                             text = "C",
                             onClick = { viewModel.onClearClick() },
                             modifier = Modifier.weight(1f),
-                            color = Color(0xFFf72585)
+                            color = ClearButtonColor
                         )
                         CompactButton(
                             text = "⌫",
                             onClick = { viewModel.onBackspaceClick() },
                             modifier = Modifier.weight(1f),
-                            color = Color(0xFFb5179e)
+                            color = ClearButtonColor
                         )
                         CompactButton(
                             text = "%",
                             onClick = { viewModel.onPercentClick() },
                             modifier = Modifier.weight(1f),
-                            color = Color(0xFF7209b7)
+                            color = OperatorBlue
                         )
                         CompactButton(
                             text = "÷",
                             onClick = { viewModel.onOperationClick("÷") },
                             modifier = Modifier.weight(1f),
-                            color = Color(0xFF560bad)
+                            color = OperatorBlue
                         )
                     }
                     
@@ -203,7 +184,7 @@ fun CalculatorScreen(
                         CompactButton("7", { viewModel.onNumberClick("7") }, Modifier.weight(1f))
                         CompactButton("8", { viewModel.onNumberClick("8") }, Modifier.weight(1f))
                         CompactButton("9", { viewModel.onNumberClick("9") }, Modifier.weight(1f))
-                        CompactButton("×", { viewModel.onOperationClick("×") }, Modifier.weight(1f), Color(0xFF560bad))
+                        CompactButton("×", { viewModel.onOperationClick("×") }, Modifier.weight(1f), OperatorBlue)
                     }
                     
                     // Row 3
@@ -214,7 +195,7 @@ fun CalculatorScreen(
                         CompactButton("4", { viewModel.onNumberClick("4") }, Modifier.weight(1f))
                         CompactButton("5", { viewModel.onNumberClick("5") }, Modifier.weight(1f))
                         CompactButton("6", { viewModel.onNumberClick("6") }, Modifier.weight(1f))
-                        CompactButton("-", { viewModel.onOperationClick("-") }, Modifier.weight(1f), Color(0xFF560bad))
+                        CompactButton("-", { viewModel.onOperationClick("-") }, Modifier.weight(1f), OperatorBlue)
                     }
                     
                     // Row 4
@@ -225,7 +206,7 @@ fun CalculatorScreen(
                         CompactButton("1", { viewModel.onNumberClick("1") }, Modifier.weight(1f))
                         CompactButton("2", { viewModel.onNumberClick("2") }, Modifier.weight(1f))
                         CompactButton("3", { viewModel.onNumberClick("3") }, Modifier.weight(1f))
-                        CompactButton("+", { viewModel.onOperationClick("+") }, Modifier.weight(1f), Color(0xFF560bad))
+                        CompactButton("+", { viewModel.onOperationClick("+") }, Modifier.weight(1f), OperatorBlue)
                     }
                     
                     // Row 5
@@ -236,7 +217,7 @@ fun CalculatorScreen(
                         CompactButton("±", { viewModel.onPlusMinusClick() }, Modifier.weight(1f))
                         CompactButton("0", { viewModel.onNumberClick("0") }, Modifier.weight(1f))
                         CompactButton(".", { viewModel.onDecimalClick() }, Modifier.weight(1f))
-                        CompactButton("=", { viewModel.onEqualsClick() }, Modifier.weight(1f), Color(0xFF3a86ff))
+                        CompactButton("=", { viewModel.onEqualsClick() }, Modifier.weight(1f), EqualButtonColor)
                     }
                 }
             }
@@ -244,13 +225,12 @@ fun CalculatorScreen(
     }
 }
 
-@Suppress("UNUSED_VALUE")
 @Composable
 fun CompactButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    color: Color = Color(0xFF3d405b)
+    color: Color = DarkButton
 ) {
     val haptic = LocalHapticFeedback.current
     var isPressed by remember { mutableStateOf(false) }
@@ -299,7 +279,6 @@ fun CompactButton(
     }
 }
 
-@Suppress("UNUSED_VALUE")
 @Composable
 fun ScientificCompactButton(
     text: String,
@@ -334,7 +313,7 @@ fun ScientificCompactButton(
                 )
             },
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color(0xFF2d3142)
+            containerColor = ScientificButtonColor
         ),
         shape = RoundedCornerShape(10.dp),
         contentPadding = PaddingValues(4.dp),
@@ -347,9 +326,7 @@ fun ScientificCompactButton(
             text = text,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Color(0xFF00d2ff)
+            color = ScientificTextColor
         )
     }
 }
-
-
